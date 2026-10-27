@@ -1,4 +1,5 @@
 const test = require('ava');
+const {getHashes} = require('crypto');
 
 const handlers = require('../src/handlers');
 
@@ -14,9 +15,11 @@ test('echo raw', t => {
 });
 
 test('echo with invalid value', t => {
-  t.throws(() => echoHandler('coucou|a'), /Invalid echo protocol provided, unknown filter/);
-  t.throws(() => echoHandler('|no-string'), /Invalid echo protocol provided/);
-  t.throws(() => echoHandler('oups trailing pipe|'), /Invalid echo protocol provided/);
+  t.throws(() => echoHandler('coucou|a'), {
+    message: /Invalid echo protocol provided, unknown filter/
+  });
+  t.throws(() => echoHandler('|no-string'), {message: /Invalid echo protocol provided/});
+  t.throws(() => echoHandler('oups trailing pipe|'), {message: /Invalid echo protocol provided/});
 });
 
 test('echo as number', t => {
@@ -24,7 +27,7 @@ test('echo as number', t => {
 });
 
 test('echo as number but string', t => {
-  t.assert(isNaN(echoHandler('douze|d')));
+  t.assert(Number.isNaN(echoHandler('douze|d')));
 });
 
 test('echo as booolean (some string)', t => {
@@ -72,11 +75,12 @@ test('echo pipe to from hex', t => {
 });
 
 test('echo pipe to from bad config', t => {
-  t.throws(() => echoHandler('coucou|from'), /Missing configuration for the from filter/);
-  t.throws(
-    () => echoHandler('coucou|from:something-unknown'),
-    /Unkown format specifed for from filter: 'something-unknown'/
-  );
+  t.throws(() => echoHandler('coucou|from'), {
+    message: /Missing configuration for the from filter/
+  });
+  t.throws(() => echoHandler('coucou|from:something-unknown'), {
+    message: /Unkown format specifed for from filter: 'something-unknown'/
+  });
 });
 
 test('echo pipe to from base64', t => {
@@ -96,8 +100,6 @@ test('echo pipe to to base64', t => {
 test('echo pipe to to digest algorithmes to hex (implicitely and explicitely)', t => {
   t.is(echoHandler('big secret|to:md5'), '764da679935cda6e5f6552f37ef2cac3');
   t.is(echoHandler('big secret|to:md5:hex'), '764da679935cda6e5f6552f37ef2cac3');
-  t.is(echoHandler('big secret|to:md4'), '20c9476c950e98519c2760194767b01e');
-  t.is(echoHandler('big secret|to:md4:hex'), '20c9476c950e98519c2760194767b01e');
   t.is(echoHandler('big secret|to:sha1'), '2151580e68418a2234c5615c4d70a92eb5063710');
   t.is(echoHandler('big secret|to:sha1:hex'), '2151580e68418a2234c5615c4d70a92eb5063710');
   t.is(
@@ -112,7 +114,6 @@ test('echo pipe to to digest algorithmes to hex (implicitely and explicitely)', 
 
 test('echo pipe to to digest algorithmes to base64', t => {
   t.is(echoHandler('big secret|to:md5:base64'), 'dk2meZNc2m5fZVLzfvLKww==');
-  t.is(echoHandler('big secret|to:md4:base64'), 'IMlHbJUOmFGcJ2AZR2ewHg==');
   t.is(echoHandler('big secret|to:sha1:base64'), 'IVFYDmhBiiI0xWFcTXCpLrUGNxA=');
   t.is(echoHandler('big secret|to:sha256:base64'), '2d6t+4T1qnKEcky4uh0j5JQkaQS+PA5trKShw7MIGXI=');
   t.is(
@@ -122,11 +123,10 @@ test('echo pipe to to digest algorithmes to base64', t => {
 });
 
 test('echo pipe to to bad config', t => {
-  t.throws(() => echoHandler('coucou|to'), /Missing configuration for the to filter/);
-  t.throws(
-    () => echoHandler('coucou|to:something-unknown'),
-    /Unkown format specifed for to filter: 'something-unknown'/
-  );
+  t.throws(() => echoHandler('coucou|to'), {message: /Missing configuration for the to filter/});
+  t.throws(() => echoHandler('coucou|to:something-unknown'), {
+    message: /Unkown format specifed for to filter: 'something-unknown'/
+  });
 });
 
 test('echo with custom filters overrides', t => {
@@ -135,12 +135,12 @@ test('echo with custom filters overrides', t => {
   t.is(echoHandler('whatever you wont listen|lol'), 'lol');
   t.throws(
     () => echoHandler('coucou|r'),
-    /Invalid echo protocol provided/,
+    {message: /Invalid echo protocol provided/},
     'Does not seems like r filter was disabled'
   );
   t.throws(
     () => echoHandler('coucou|d'),
-    /Invalid echo protocol provided/,
+    {message: /Invalid echo protocol provided/},
     'Does not seems like d filter was disabled'
   );
 });
@@ -152,9 +152,9 @@ test('echo with custom filters replacement', t => {
   });
 
   t.is(echoHandler('whatever you wont listen|lol'), 'lol');
-  t.throws(() => echoHandler('coucou|b'), /Invalid echo protocol provided/);
-  t.throws(() => echoHandler('coucou|r'), /Invalid echo protocol provided/);
-  t.throws(() => echoHandler('coucou|d'), /Invalid echo protocol provided/);
+  t.throws(() => echoHandler('coucou|b'), {message: /Invalid echo protocol provided/});
+  t.throws(() => echoHandler('coucou|r'), {message: /Invalid echo protocol provided/});
+  t.throws(() => echoHandler('coucou|d'), {message: /Invalid echo protocol provided/});
 });
 
 test('echo configuration with custom filters', t => {
@@ -164,12 +164,22 @@ test('echo configuration with custom filters', t => {
   t.is(handlers.echo({filters: {}, merge: true})('coucou|b'), true);
   t.is(handlers.echo({filters: {}, replace: false})('coucou|b'), true);
   t.is(handlers.echo({filters: {}, merge: false, replace: false})('coucou|b'), true);
-  t.throws(
-    () => handlers.echo({filters: {}, merge: false})('coucou|b'),
-    /Invalid echo protocol provided/
-  );
-  t.throws(
-    () => handlers.echo({filters: {}, replace: true}, 'replace')('coucou|b'),
-    /Invalid echo protocol provided/
-  );
+  t.throws(() => handlers.echo({filters: {}, merge: false})('coucou|b'), {
+    message: /Invalid echo protocol provided/
+  });
+  t.throws(() => handlers.echo({filters: {}, replace: true}, 'replace')('coucou|b'), {
+    message: /Invalid echo protocol provided/
+  });
+});
+
+test('echo MD4 follows runtime support', t => {
+  const cases = [
+    ['big secret|to:md4', '20c9476c950e98519c2760194767b01e'],
+    ['big secret|to:md4:hex', '20c9476c950e98519c2760194767b01e'],
+    ['big secret|to:md4:base64', 'IMlHbJUOmFGcJ2AZR2ewHg==']
+  ];
+  for (const [value, expected] of cases) {
+    if (getHashes().includes('md4')) t.is(echoHandler(value), expected);
+    else t.throws(() => echoHandler(value), {code: 'ERR_OSSL_EVP_UNSUPPORTED'});
+  }
 });

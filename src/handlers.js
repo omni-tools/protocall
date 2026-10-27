@@ -56,7 +56,7 @@ function base64() {
 }
 
 function toRegexp(value, params) {
-  const match = value.match(/^\/(.*)\/([miguys]+)?$/);
+  const match = value.match(/^\/(.*)\/([gimsuy]+)?$/);
   if (!match) return new RegExp(value, params);
 
   const [, pattern, flags] = match;
@@ -95,10 +95,7 @@ const DEFAULT_FILTERS = {
     if (['b64', 'base64'].includes(encodingOrAlgo)) return Buffer.from(value).toString('base64');
     if (encodingOrAlgo === 'hex') return Buffer.from(value).toString('hex');
     if (DIGEST_ALGORITHMS.includes(encodingOrAlgo))
-      return crypto
-        .createHash(encodingOrAlgo)
-        .update(value)
-        .digest(digestEncoding);
+      return crypto.createHash(encodingOrAlgo).update(value).digest(digestEncoding);
 
     throw new Error(`Unkown format specifed for to filter: '${encodingOrAlgo}'`);
   }
@@ -132,7 +129,7 @@ function env(options = {}) {
   };
 
   return function envHandler(value) {
-    const match = value.match(/^([\w_]+)(?::-(.+?))?(?:[|](.+))?$/);
+    const match = value.match(/^(\w+)(?::-(.+?))?(?:\|(.+))?$/);
     if (!match) throw new Error(`Invalid env protocol provided: '${value}'`);
     const [, envVariableName, defaultValue, filter] = match;
     // TODO: later, could add multiple filters
@@ -160,7 +157,7 @@ function echo(options = {}) {
     : DEFAULT_FILTERS;
 
   return function echoHandler(value) {
-    const [, echoString, filter] = value.match(/^(.*?)(?:[|](.+))?$/);
+    const [, echoString, filter] = value.match(/^(.*?)(?:\|(.+))?$/);
     if (!echoString || echoString.endsWith('|'))
       throw new Error(`Invalid echo protocol provided: '${value}'`);
     // TODO: later, could add multiple filters

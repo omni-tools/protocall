@@ -1,4 +1,5 @@
 const test = require('ava');
+const {getHashes} = require('crypto');
 
 const handlers = require('../src/handlers');
 
@@ -16,11 +17,13 @@ test('env raw', t => {
 
 test('env with invalid value', t => {
   process.env.TEST_SAMPLE = '8000';
-  t.throws(() => envHandler('TEST_SAMPLE:-'), /Invalid env protocol provided/);
-  t.throws(() => envHandler('TEST_SAMPLE|'), /Invalid env protocol provided/);
-  t.throws(() => envHandler('TEST-SAMPLE'), /Invalid env protocol provided/);
-  t.throws(() => envHandler('TEST_SAMPLE:-'), /Invalid env protocol provided/);
-  t.throws(() => envHandler('TEST_SAMPLE|kikou'), /Invalid env protocol provided, unknown filter/);
+  t.throws(() => envHandler('TEST_SAMPLE:-'), {message: /Invalid env protocol provided/});
+  t.throws(() => envHandler('TEST_SAMPLE|'), {message: /Invalid env protocol provided/});
+  t.throws(() => envHandler('TEST-SAMPLE'), {message: /Invalid env protocol provided/});
+  t.throws(() => envHandler('TEST_SAMPLE:-'), {message: /Invalid env protocol provided/});
+  t.throws(() => envHandler('TEST_SAMPLE|kikou'), {
+    message: /Invalid env protocol provided, unknown filter/
+  });
 });
 
 test('env as number', t => {
@@ -134,7 +137,6 @@ test('env pipe to to hex, b64 or digest algorithmes', t => {
   t.is(envHandler('SOME_SECRET|to:b64'), 'YmlnIHNlY3JldA==');
   t.is(envHandler('SOME_SECRET|to:base64'), 'YmlnIHNlY3JldA==');
   t.is(envHandler('SOME_SECRET|to:md5'), '764da679935cda6e5f6552f37ef2cac3');
-  t.is(envHandler('SOME_SECRET|to:md4'), '20c9476c950e98519c2760194767b01e');
   t.is(envHandler('SOME_SECRET|to:sha1'), '2151580e68418a2234c5615c4d70a92eb5063710');
   t.is(
     envHandler('SOME_SECRET|to:sha256'),
@@ -154,14 +156,12 @@ test('env configuration with custom filters', t => {
   t.is(handlers.env({filters: {}, merge: true})('coucou|b'), true);
   t.is(handlers.env({filters: {}, replace: false})('coucou|b'), true);
   t.is(handlers.env({filters: {}, merge: false, replace: false})('coucou|b'), true);
-  t.throws(
-    () => handlers.env({filters: {}, merge: false})('coucou|b'),
-    /Invalid env protocol provided/
-  );
-  t.throws(
-    () => handlers.env({filters: {}, replace: true}, 'replace')('coucou|b'),
-    /Invalid env protocol provided/
-  );
+  t.throws(() => handlers.env({filters: {}, merge: false})('coucou|b'), {
+    message: /Invalid env protocol provided/
+  });
+  t.throws(() => handlers.env({filters: {}, replace: true}, 'replace')('coucou|b'), {
+    message: /Invalid env protocol provided/
+  });
 });
 
 test('env with env override', t => {
@@ -179,4 +179,11 @@ test('env with default config', t => {
   t.is(envHandler('EXIST'), 'hell yeah');
   t.is(envHandler('DEFAULT'), 'yes');
   t.is(envHandler('OVERRIDE:-nope'), 'nope');
+});
+
+test('env MD4 follows runtime support', t => {
+  const envHandler = handlers.env({env: {SECRET: 'big secret'}});
+  if (getHashes().includes('md4'))
+    t.is(envHandler('SECRET|to:md4'), '20c9476c950e98519c2760194767b01e');
+  else t.throws(() => envHandler('SECRET|to:md4'), {code: 'ERR_OSSL_EVP_UNSUPPORTED'});
 });

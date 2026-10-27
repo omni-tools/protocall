@@ -2,8 +2,8 @@ const path = require('path');
 const test = require('ava');
 const yaml = require('js-yaml');
 const _ = require('lodash/fp');
-const source = require('./fixtures/test');
 const protocall = require('..');
+const source = require('./fixtures/test');
 
 function foo(input) {
   return `${input}_foo`;
