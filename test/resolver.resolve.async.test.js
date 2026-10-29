@@ -128,7 +128,7 @@ test('resolveFile custom parser like yaml', async t => {
 
   const actual = await resolver.resolveFile({
     path: path.resolve(__dirname, './fixtures/test.yml'),
-    parser: yaml.safeLoad
+    parser: yaml.load
   });
 
   t.is(actual.foo, source.foo);

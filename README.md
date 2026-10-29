@@ -233,17 +233,33 @@ To do so, instead to provide file path, provide an object with a `path` and `par
 
 ### Loading config from yaml
 
+Install `js-yaml` in the consuming project. Protocall accepts a parser function and does not bundle a YAML parser.
+
+Given `config.yml`:
+
+```yaml
+port: "env:PORT:-3000|d"
+greeting: "echo:hello"
+pattern: "regexp:/hello/i"
+```
+
 ```js
 const protocall = require('protocall');
 const yaml = require('js-yaml');
 const resolver = protocall.getDefaultResolver();
+
 resolver.resolveFile({
-    path: './relative/path/to.yaml',
-    parser: yaml.safeLoad
+    path: './path/to/config.yml',
+    parser: yaml.load
 }).then(config => {
-    // play around with the config
-})
+    console.log(config);
+    // With PORT unset:
+    // {port: 3000, greeting: 'hello', pattern: /hello/i}
+});
 ```
+
+Use `yaml.load` with current `js-yaml` versions; With older version `<5` use `safeLoad` instead.
+The same `{path, parser}` options work with the callback form of `resolveFile()`.
 
 ### Multiple handlers
 Multiple handlers can be registered for a given protocol. They will be executed in the order registered and the output

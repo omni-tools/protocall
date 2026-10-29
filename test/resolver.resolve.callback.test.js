@@ -163,7 +163,7 @@ test('resolveFile custom parser like yaml', t =>
     resolver.resolveFile(
       {
         path: path.resolve(__dirname, './fixtures/test.yml'),
-        parser: yaml.safeLoad
+        parser: yaml.load
       },
       (err, actual) => {
         t.falsy(err);
